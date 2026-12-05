@@ -1,5 +1,7 @@
 #include "seepong.h"
+#include <stdio.h>
 
+#define DEBUG 1
 #define WINDOW_WIDTH  800
 #define WINDOW_HEIGHT 600
 #define PLAYER_WIDTH  20
@@ -9,7 +11,6 @@ static const wchar_t CLASS_NAME[] = L"SeepongWindowClass";
 
 static PLAYER leftPlayer  = { .x = PLAYER_WIDTH / 2, .y = WINDOW_HEIGHT / 2, .width = PLAYER_WIDTH, .height = PLAYER_HEIGHT };
 static PLAYER rightPlayer = { .x = WINDOW_WIDTH - PLAYER_WIDTH / 2, .y = WINDOW_HEIGHT / 2, .width = PLAYER_WIDTH, .height = PLAYER_HEIGHT };
-static double timer = 0;
 
 static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -35,6 +36,12 @@ static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow)
 {
+    #ifdef DEBUG
+        AllocConsole();
+        freopen("CONOUT$", "w", stdout);
+        freopen("CONOUT$", "w", stderr);
+    #endif
+
     (void)hPrevInstance;
     (void)pCmdLine;
 
@@ -71,11 +78,29 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine
     ShowWindow(hwnd, nCmdShow);
     UpdateWindow(hwnd);
 
-    MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0) > 0) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
+    LARGE_INTEGER freq, prev, now;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&prev);
 
+    MSG msg = {0};
+    BOOL running = TRUE;
+    while (running) {
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                running = FALSE;
+                break;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        if (!running) break;
+        QueryPerformanceCounter(&now);
+        double deltaTime = (double)(now.QuadPart - prev.QuadPart) / (double)freq.QuadPart;
+        prev = now;
+
+        printf("%f: %f\n", (double)freq.QuadPart, deltaTime);
+
+        InvalidateRect(hwnd, NULL, FALSE);
+    }
     return (int)msg.wParam;
 }
