@@ -4,8 +4,6 @@
 #define DEBUG 1
 #define WINDOW_WIDTH  800
 #define WINDOW_HEIGHT 600
-#define PLAYER_WIDTH  20
-#define PLAYER_HEIGHT 150
 
 static const wchar_t CLASS_NAME[] = L"SeepongWindowClass";
 
@@ -98,7 +96,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine
         double deltaTime = (double)(now.QuadPart - prev.QuadPart) / (double)freq.QuadPart;
         prev = now;
 
-        printf("%f: %f\n", (double)freq.QuadPart, deltaTime);
+        printf("freq %f: dt %f\n", (double)freq.QuadPart, deltaTime);
 
         InvalidateRect(hwnd, NULL, FALSE);
     }
