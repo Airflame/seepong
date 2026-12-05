@@ -1,7 +1,7 @@
 #include "seepong.h"
 #include <stdio.h>
 
-#define DEBUG 1
+#define SHOW_CONSOLE
 #define WINDOW_WIDTH  800
 #define WINDOW_HEIGHT 600
 
@@ -20,13 +20,24 @@ static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
 
-            const RECT left  = getRect(&leftPlayer);
-            const RECT right = getRect(&rightPlayer);
-            FillRect(hdc, &left,  GetStockObject(BLACK_BRUSH));
-            FillRect(hdc, &right, GetStockObject(BLACK_BRUSH));
+            RECT client;
+            GetClientRect(hwnd, &client);
+            HDC memDC = CreateCompatibleDC(hdc);
+            HBITMAP memBmp = CreateCompatibleBitmap(hdc, client.right, client.bottom);
+            HGDIOBJ oldBmp = SelectObject(memDC, memBmp);
 
+            FillRect(memDC, &client, (HBRUSH)(COLOR_WINDOW + 1));
+            const RECT left = getRect(&leftPlayer);
+            const RECT right = getRect(&rightPlayer);
+            FillRect(memDC, &left, GetStockObject(BLACK_BRUSH));
+            FillRect(memDC, &right, GetStockObject(BLACK_BRUSH));
+
+            BitBlt(hdc, 0, 0, client.right, client.bottom, memDC, 0, 0, SRCCOPY);
+
+            SelectObject(memDC, oldBmp);
+            DeleteObject(memBmp);
+            DeleteDC(memDC);
             EndPaint(hwnd, &ps);
-            return 0;
         }
     }
     return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -34,7 +45,7 @@ static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow)
 {
-    #ifdef DEBUG
+    #ifdef SHOW_CONSOLE
         AllocConsole();
         freopen("CONOUT$", "w", stdout);
         freopen("CONOUT$", "w", stderr);
@@ -97,6 +108,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine
         prev = now;
 
         printf("freq %f: dt %f\n", (double)freq.QuadPart, deltaTime);
+
+        leftPlayer.y += deltaTime * 100;
 
         InvalidateRect(hwnd, NULL, FALSE);
     }

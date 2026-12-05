@@ -7,10 +7,10 @@
 #include <windows.h>
 
 typedef struct PLAYER {
-    int x;
-    int y;
-    int width;
-    int height;
+    double x;
+    double y;
+    double width;
+    double height;
 } PLAYER;
 
 RECT getRect(const PLAYER *player);
